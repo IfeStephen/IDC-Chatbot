@@ -10,7 +10,8 @@ from tools import analyze_image, explain_result
 from datetime import datetime
 
 app = Flask(__name__)
-CORS(app)
+# Allow all origins for development
+CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 DATA_FILE = "conversation.json"
 
@@ -180,10 +181,25 @@ def get_conversation():
 @app.route("/api/clear-conversation", methods=["POST"])
 def clear_conversation():
     try:
+        # Delete conversation file
         if os.path.exists(DATA_FILE):
             os.remove(DATA_FILE)
-        return jsonify({"success": True, "message": "Conversation cleared."})
+        
+        # Delete all uploaded images
+        uploads_dir = "uploads"
+        if os.path.exists(uploads_dir):
+            for filename in os.listdir(uploads_dir):
+                file_path = os.path.join(uploads_dir, filename)
+                try:
+                    if os.path.isfile(file_path):
+                        os.remove(file_path)
+                except Exception as e:
+                    print(f"⚠️ Failed to delete {file_path}: {e}")
+        
+        print("✅ All user data cleared successfully")
+        return jsonify({"success": True, "message": "All conversation data and uploaded images have been permanently deleted."})
     except Exception as e:
+        traceback.print_exc()
         return jsonify({"success": False, "error": str(e)}), 500
 
 
@@ -191,4 +207,6 @@ def clear_conversation():
 # 🔹 Server Start
 # -----------------------------
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    print("🚀 Starting Flask server on http://0.0.0.0:5000")
+    print("✅ CORS enabled for all origins")
+    app.run(debug=True, host='0.0.0.0', port=5000)
